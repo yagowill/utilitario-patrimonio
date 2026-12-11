@@ -760,14 +760,10 @@ function extractTermNumber(lines: TextLine[]): string {
 
 function extractDate(lines: TextLine[]): string {
   const fullText = lines.map((line) => line.text).join('\n')
-  const generatedMatch = fullText.match(
-    /GERADO\s+EM\s*:?\s*(\d{2}\s*\/\s*\d{2}\s*\/\s*\d{4})/i,
-  )
 
-  if (generatedMatch?.[1]) {
-    return normalizeDate(generatedMatch[1])
-  }
-
+  // A data do documento é a do bloco de assinatura (ou a data por extenso).
+  // O campo "GERADO EM" é a data em que o PDF foi gerado no SispatWeb, então
+  // ele só entra como último recurso, quando não há nenhuma outra data.
   const dataMatches = [...fullText.matchAll(/DATA\s*:?\s*(\d{2}\s*\/\s*\d{2}\s*\/\s*\d{4})/gi)]
 
   if (dataMatches.length > 0) {
@@ -786,9 +782,19 @@ function extractDate(lines: TextLine[]): string {
     }
   }
 
-  const anyDate = fullText.match(/\b(\d{2}\s*\/\s*\d{2}\s*\/\s*\d{4})\b/)
+  const anyDate = fullText.match(
+    /\b(?<!GERADO\s+EM\s*:?\s*)(\d{2}\s*\/\s*\d{2}\s*\/\s*\d{4})\b/i,
+  )
 
-  return anyDate?.[1] ? normalizeDate(anyDate[1]) : ''
+  if (anyDate?.[1]) {
+    return normalizeDate(anyDate[1])
+  }
+
+  const generatedMatch = fullText.match(
+    /GERADO\s+EM\s*:?\s*(\d{2}\s*\/\s*\d{2}\s*\/\s*\d{4})/i,
+  )
+
+  return generatedMatch?.[1] ? normalizeDate(generatedMatch[1]) : ''
 }
 
 function cleanName(value: string): string {
